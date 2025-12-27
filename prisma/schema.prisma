@@ -1,0 +1,123 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" // Eskiden "mysql" idi, bunu yap
+  url      = env("DATABASE_URL")
+}
+
+// --- ADMIN YÖNETİMİNDEKİ TABLOLAR ---
+
+model Settings {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+}
+
+model Member { // Ekip üyeleri (RPG Kartları)
+  id        Int      @id @default(autoincrement())
+  name      String
+  role      String
+  image     String
+  quote     String
+  ulti      String
+  instagram String?
+  power     Int
+  iq        Int
+  toxicity  Int
+  luck      Int
+  createdAt DateTime @default(now())
+}
+
+model Memory { // Adminin eklediği "Resmi" Anılar
+  id        Int      @id @default(autoincrement())
+  title     String
+  date      String
+  type      String   // "image" or "video"
+  mediaUrl  String
+  thumbUrl  String?
+  createdAt DateTime @default(now())
+}
+
+model Shame { // Utanç Duvarı
+  id        Int      @id @default(autoincrement())
+  title     String
+  imageUrl  String
+  type      String   @default("image")
+  severity  Int      @default(5)
+  date      String?
+  createdAt DateTime @default(now())
+}
+
+model SocialLink { // YENİ: Anasayfadaki sosyal medya ikonları (Admin yönetir)
+  id        Int     @id @default(autoincrement())
+  platform  String  // Instagram, Twitter vs.
+  username  String
+  url       String
+  image     String? // Arkaplan fotosu
+}
+
+// --- SOSYAL AĞ (KULLANICI TARAFI) ---
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String   // Şifreli olacak
+  avatar    String?  // Profil fotosu
+  bio       String?
+  createdAt DateTime @default(now())
+
+  posts     Post[]
+  likes     Like[]
+  comments  Comment[]
+  
+  // Takip Sistemi
+  followedBy Follows[] @relation("following")
+  following  Follows[] @relation("follower")
+}
+
+model Follows {
+  follower    User @relation("follower", fields: [followerId], references: [id])
+  followerId  Int
+  following   User @relation("following", fields: [followingId], references: [id])
+  followingId Int
+
+  @@id([followerId, followingId])
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  content   String?  // Yazı
+  mediaUrl  String?  // Foto/Video
+  type      String   @default("image") // image/video
+  createdAt DateTime @default(now())
+  
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  
+  likes     Like[]
+  comments  Comment[]
+}
+
+model Like {
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id])
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@id([postId, userId]) // Bir kişi bir postu bir kere beğenebilir
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  createdAt DateTime @default(now())
+  
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id])
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+}
